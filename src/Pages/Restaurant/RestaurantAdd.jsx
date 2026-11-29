@@ -493,7 +493,7 @@ const RestaurantAdd = () => {
         annuallyAmount: activePlanSource.annuallyAmount || "",
         pos_isOn: posPlan.isOn !== undefined ? posPlan.isOn : true,
         // Online Payment: الافتراضي enabled + System
-        enableOnlinePayment: raw.enableOnlinePayment ?? true,
+        enableOnlinePayment: raw.enableOnlinePayment ?? false,
         paymentSystemActive:
           String(raw.paymentGatewayType || "").toUpperCase() !== "CUSTOM",
         paymentCredentials: buildCredentials(raw.paymentCredentials),
@@ -656,7 +656,7 @@ const RestaurantAdd = () => {
           iosApp: data.iosApp || "",
           androidApp: data.androidApp || "",
           businessPlans: businessPlans, // الـ Array مفرودة هنا وجاهزة للإرسال في الـ Create والـ Edit
-          enableOnlinePayment: data.enableOnlinePayment ?? true,
+          enableOnlinePayment: data.enableOnlinePayment ?? false,
           paymentGatewayType,
           paymentCredentials,
           visaSwitchApplied: visaSwitchConditionType !== "none",
@@ -716,8 +716,8 @@ const RestaurantAdd = () => {
         const watchQuarterly = watch("isQuarterlyActive");
         const watchAnnually = watch("isAnnuallyActive");
 
-        // Online Payment (الافتراضي: enabled + System)
-        const onlineEnabled = watch("enableOnlinePayment") ?? true;
+        // Online Payment (الافتراضي: disabled on create, enabled on edit from server)
+        const onlineEnabled = watch("enableOnlinePayment") ?? false;
         // Keeto (System) وأي Custom gateway ممنوع يتفعلوا مع بعض
         const systemActive =
           watch("paymentSystemActive") ??
@@ -885,7 +885,7 @@ const RestaurantAdd = () => {
             onValueChange={setActiveTab}
             className="w-full mt-4"
           >
-            <TabsList className="grid w-full grid-cols-5 mb-8">
+            <TabsList className={`grid w-full ${isEdit ? "grid-cols-5" : "grid-cols-4"} mb-8`}>
               <TabsTrigger type="button" value="basic" className="relative">
                 General Info
                 {tabHasError("basic") && (
@@ -914,13 +914,15 @@ const RestaurantAdd = () => {
                   <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-red-500" />
                 )}
               </TabsTrigger>
-              <TabsTrigger
-                type="button"
-                value="online-payment"
-                className="relative"
-              >
-                Online Payment
-              </TabsTrigger>
+              {isEdit && (
+                <TabsTrigger
+                  type="button"
+                  value="online-payment"
+                  className="relative"
+                >
+                  Online Payment
+                </TabsTrigger>
+              )}
             </TabsList>
 
             {/* 1. General Info */}
@@ -1004,6 +1006,30 @@ const RestaurantAdd = () => {
                   <Input
                     {...register("androidApp", { required: false })}
                     placeholder="https://play.google.com/store/..."
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>App Bundle ID</Label>
+                  <Input
+                    {...register("appBundleId", { required: false })}
+                    placeholder="com.example.app"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Android Package Name</Label>
+                  <Input
+                    {...register("androidPackageName", { required: false })}
+                    placeholder="com.example.android"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Apple App ID</Label>
+                  <Input
+                    {...register("appleAppId", { required: false })}
+                    placeholder="123456789"
                   />
                 </div>
 
@@ -1792,10 +1818,10 @@ const RestaurantAdd = () => {
                   <Controller
                     name="enableOnlinePayment"
                     control={control}
-                    defaultValue={true}
+                    defaultValue={false}
                     render={({ field }) => (
                       <Switch
-                        checked={field.value ?? true}
+                        checked={field.value ?? false}
                         onCheckedChange={field.onChange}
                       />
                     )}

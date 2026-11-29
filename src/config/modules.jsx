@@ -26,6 +26,7 @@ import {
   ShoppingBag,
   Star,
   Video,
+  Download,
 } from "lucide-react";
 import keetoImage from "../../public/WhatsApp Image 2026-05-18 at 11.27.30 AM.jpeg";
 
@@ -224,6 +225,12 @@ export const modules = [
         title: "Performance Report",
         url: "/performance-report",
         icon: FileBarChart,
+        module: "reports",
+      },
+      {
+        title: "App Downloads",
+        url: "/app-downloads",
+        icon: Download,
         module: "reports",
       },
     ],

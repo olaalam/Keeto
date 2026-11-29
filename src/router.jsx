@@ -88,6 +88,7 @@ import PaymentGetwaysAdd from "./Pages/PaymentGetways/paymentgetwaysAdd";
 import Video from "./Pages/Videos/Video";
 import VideoAdd from "./Pages/Videos/Videoadd";
 import PerformanceReport from "./Pages/Performance/Performancereport ";
+import AppDownloads from "./Pages/AppDownloads/AppDownloads";
 const router = createBrowserRouter([
   {
     path: "/login",
@@ -554,6 +555,10 @@ const router = createBrowserRouter([
       {
         path: "performance-report",
         element: <PerformanceReport />,
+      },
+      {
+        path: "app-downloads",
+        element: <AppDownloads />,
       },
     ],
   },
