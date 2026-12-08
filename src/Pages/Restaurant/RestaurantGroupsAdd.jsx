@@ -25,6 +25,7 @@ import {
   useMapEvents,
   useMap,
 } from "react-leaflet";
+import { useFieldArray } from "react-hook-form";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
@@ -661,6 +662,140 @@ function LocationMapFields({ formMethods, initialData }) {
   );
 }
 
+function BannerFields({ formMethods }) {
+  const { control, register, setValue, watch } = formMethods;
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "banners",
+  });
+  const [uploadErrors, setUploadErrors] = useState({});
+
+  const handleImageUpload = (event, index, fieldId) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        setUploadErrors((previous) => ({
+          ...previous,
+          [fieldId]: "Unable to read this image. Please try another file.",
+        }));
+        return;
+      }
+
+      setValue(`banners.${index}.image`, reader.result, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+      setUploadErrors((previous) => {
+        const next = { ...previous };
+        delete next[fieldId];
+        return next;
+      });
+    };
+    reader.onerror = () => {
+      setUploadErrors((previous) => ({
+        ...previous,
+        [fieldId]: "Unable to read this image. Please try another file.",
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <Label>Banners</Label>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            append({ image: "", link: "", order: fields.length + 1 })
+          }
+        >
+          <Plus className="mr-2 h-4 w-4" />
+          Add Banner
+        </Button>
+      </div>
+
+      {fields.length === 0 && (
+        <p className="text-sm text-muted-foreground">No banners added.</p>
+      )}
+
+      {fields.map((field, index) => {
+        const image = watch(`banners.${index}.image`) || field.image;
+
+        return (
+          <div
+            key={field.id}
+            className="grid gap-4 rounded-lg border border-slate-200 p-4 md:grid-cols-2"
+          >
+            <div className="space-y-2">
+              <Label htmlFor={`banner-image-${index}`}>Banner Image</Label>
+              <Input
+                id={`banner-image-${index}`}
+                type="file"
+                accept="image/*"
+                onChange={(event) =>
+                  handleImageUpload(event, index, field.id)
+                }
+              />
+              {uploadErrors[field.id] && (
+                <p className="text-sm text-destructive">
+                  {uploadErrors[field.id]}
+                </p>
+              )}
+              {image && (
+                <div className="h-32 w-full overflow-hidden rounded-lg border bg-gray-50">
+                  <img
+                    src={image}
+                    alt={`Banner ${index + 1} preview`}
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor={`banner-link-${index}`}>Link</Label>
+                <Input
+                  id={`banner-link-${index}`}
+                  type="url"
+                  placeholder="https://example.com/promo"
+                  {...register(`banners.${index}.link`)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor={`banner-order-${index}`}>Order</Label>
+                <Input
+                  id={`banner-order-${index}`}
+                  type="number"
+                  {...register(`banners.${index}.order`, {
+                    valueAsNumber: true,
+                  })}
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="text-destructive"
+                onClick={() => remove(index)}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Remove Banner
+              </Button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function RestaurantGroupsAddPage() {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -741,8 +876,6 @@ export default function RestaurantGroupsAddPage() {
   );
 
   const nestedChildren = (formMethods) => {
-    const { register } = formMethods;
-
     return (
       <div className="mt-6">
         <Tabs defaultValue="coordinates" className="w-full">
@@ -764,19 +897,7 @@ export default function RestaurantGroupsAddPage() {
           </TabsContent>
 
           <TabsContent value="banners">
-            <div className="space-y-2">
-              <Label htmlFor="banners">Banners</Label>
-              <textarea
-                id="banners"
-                {...register("banners")}
-                defaultValue={
-                  initialData?.banners
-                    ? JSON.stringify(initialData.banners, null, 2)
-                    : '[{"image":"https://example.com/images/banner1.jpg","link":"https://example.com/promo/weekend","order":1}]'
-                }
-                className="w-full min-h-40 rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
-              />
-            </div>
+            <BannerFields formMethods={formMethods} />
           </TabsContent>
         </Tabs>
       </div>
@@ -817,11 +938,7 @@ export default function RestaurantGroupsAddPage() {
             return Array.isArray(parsed) ? parsed : [];
           })(),
           banners: (() => {
-            const parsed =
-              typeof data.banners === "string"
-                ? JSON.parse(data.banners)
-                : data.banners;
-            return Array.isArray(parsed) ? parsed : [];
+            return parseJsonObjectArray(data.banners);
           })(),
           customRadiusKm: data.customRadiusKm
             ? Number(data.customRadiusKm)

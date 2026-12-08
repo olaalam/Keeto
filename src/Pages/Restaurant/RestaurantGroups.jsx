@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import api from "@/api/axios";
 import GenericDataTable from "@/components/GenericDataTable";
 import { useGet } from "@/hooks/useGet";
 
@@ -24,6 +26,29 @@ export default function RestaurantGroupsPage() {
   const { data: groupsResponse, isLoading: isGroupsLoading } = useGet(
     "restaurant-groups",
     "/api/superadmin/restaurant-groups",
+  );
+
+  const { data: restaurants = [] } = useQuery({
+    queryKey: ["restaurant-groups-restaurants-names"],
+    queryFn: async () => {
+      const { data } = await api.get("/api/superadmin/restaurants/select-data");
+      const payload = data?.data?.data || data?.data || data || [];
+      return Array.isArray(payload) ? payload : [];
+    },
+  });
+
+  const restaurantNamesById = useMemo(
+    () =>
+      new Map(
+        restaurants.map((restaurant) => [
+          String(restaurant.id),
+          restaurant.name ||
+            restaurant.restaurantName ||
+            restaurant.title ||
+            "Restaurant name unavailable",
+        ]),
+      ),
+    [restaurants],
   );
 
   const groupData = useMemo(() => {
@@ -64,9 +89,47 @@ export default function RestaurantGroupsPage() {
     },
   ];
 
-  const restaurantsForSelectedGroup = selectedGroup?.restaurantsDetails?.length
-    ? selectedGroup.restaurantsDetails
-    : safeJsonArray(selectedGroup?.restaurants).map((restaurantId) => ({ id: restaurantId, name: restaurantId }));
+  const restaurantsForSelectedGroup = useMemo(() => {
+    if (!selectedGroup) return [];
+
+    const details = Array.isArray(selectedGroup.restaurantsDetails)
+      ? selectedGroup.restaurantsDetails
+      : [];
+    const restaurantIds = safeJsonArray(selectedGroup.restaurants).map(
+      (restaurant) =>
+        typeof restaurant === "object" && restaurant !== null
+          ? restaurant.id ||
+            restaurant.restaurantId ||
+            restaurant.uuid
+          : restaurant,
+    );
+    const restaurantRecords = restaurantIds.length ? restaurantIds : details;
+
+    return restaurantRecords.map((restaurant, index) => {
+      const id =
+        typeof restaurant === "object" && restaurant !== null
+          ? restaurant.id || restaurant.restaurantId || restaurant.uuid
+          : restaurant;
+      const detail = details.find(
+        (item) =>
+          String(item.id || item.restaurantId || item.uuid) === String(id),
+      );
+      const restaurantData =
+        typeof restaurant === "object" && restaurant !== null
+          ? restaurant
+          : detail;
+
+      return {
+        key: String(id || restaurantData?.name || index),
+        name:
+          restaurantData?.name ||
+          restaurantData?.restaurantName ||
+          restaurantData?.title ||
+          restaurantNamesById.get(String(id)) ||
+          "Restaurant name unavailable",
+      };
+    });
+  }, [selectedGroup, restaurantNamesById]);
 
   return (
     <div className="container mx-auto py-8">
@@ -103,19 +166,17 @@ export default function RestaurantGroupsPage() {
                 <thead className="bg-slate-50">
                   <tr>
                     <th className="px-4 py-3 text-left">Restaurant</th>
-                    <th className="px-4 py-3 text-left">ID</th>
                   </tr>
                 </thead>
                 <tbody>
                   {restaurantsForSelectedGroup.length === 0 && (
                     <tr>
-                      <td colSpan="2" className="px-4 py-3 text-slate-500">No restaurants found</td>
+                      <td className="px-4 py-3 text-slate-500">No restaurants found</td>
                     </tr>
                   )}
                   {restaurantsForSelectedGroup.map((restaurant) => (
-                    <tr key={restaurant.id || restaurant.name} className="border-t">
-                      <td className="px-4 py-3">{restaurant.name || restaurant.restaurantName || restaurant.title || "Restaurant"}</td>
-                      <td className="px-4 py-3 font-mono text-xs text-slate-500">{restaurant.id || restaurant.restaurantId || restaurant.uuid || "—"}</td>
+                    <tr key={restaurant.key} className="border-t">
+                      <td className="px-4 py-3">{restaurant.name}</td>
                     </tr>
                   ))}
                 </tbody>
