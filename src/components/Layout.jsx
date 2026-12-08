@@ -6,6 +6,7 @@ import { AppSidebar } from "./AppSidebar";
 import useSidebarStore from "@/store/useSidebarStore";
 import useAuthStore from "@/store/useAuthStore";
 import { LogOut, ChevronLeft, UserCircle2, Bell } from "lucide-react";
+import NavigationProgress from "./NavigationProgress";
 
 import {
   DropdownMenu,
@@ -166,6 +167,7 @@ export default function Layout() {
 
   return (
     <TooltipProvider delayDuration={0}>
+      <NavigationProgress />
       <SidebarProvider>
         {/* Sidebar */}
         {activeModule && <AppSidebar />}

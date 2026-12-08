@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import api from '@/api/axios';
 import GenericDataTable from '@/components/GenericDataTable';
 import { useNavigate } from 'react-router-dom';
-import { DollarSign, Wallet, ArrowDownCircle, BadgeCheck } from "lucide-react";
+import { DollarSign, Wallet as WalletIcon, ArrowDownCircle, BadgeCheck } from "lucide-react";
 
 export default function Wallet() {
     const navigate = useNavigate();
@@ -86,7 +86,7 @@ export default function Wallet() {
                         onClick={() => navigate(`/wallet/restaurant/${row.original.restaurant_id}`)}
                         className="flex items-center gap-1 px-3 py-1 bg-orange-100 text-orange-600 rounded-md hover:bg-orange-200 transition-colors"
                     >
-                        <Wallet size={16} />
+                        <WalletIcon size={16} />
                         View Wallet
                     </button>
                 </div>

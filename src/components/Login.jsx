@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,11 @@ import { useLogin } from "@/hooks/useLogin";
 const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from;
+  const redirectTo = from
+    ? `${from.pathname || "/"}${from.search || ""}`
+    : "/";
 
   // استخدام الهوك الـ Global اللي عملناه
   const { mutate, isPending } = useLogin();
@@ -22,7 +27,7 @@ const LoginPage = () => {
     mutate(data, {
       onSuccess: () => {
         // The store update and toast are already handled inside useLogin!
-        navigate("/", { replace: true });
+        navigate(redirectTo, { replace: true });
       },
     });
   };
